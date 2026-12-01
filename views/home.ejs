@@ -1,0 +1,34 @@
+<%- include("partials/header") %>
+<section class="hero" id="home">
+  <div class="hero-copy">
+    <p class="eyebrow">MADE FRESH. MADE WITH LOVE.</p>
+    <h1>Every day<br>deserves a <em>little cake.</em></h1>
+    <p class="hero-text">Thoughtful bakes, joyful colours and the kind of cake that makes everyone gather around the table.</p>
+    <div class="hero-actions"><a class="button button-dark" href="/menu">Explore our cakes <span>↗</span></a><a class="text-link" href="/about">Get to know us</a></div>
+    <div class="hero-note"><span class="note-stars">★★★★★</span><span>Loved locally, baked daily</span></div>
+  </div>
+  <div class="hero-visual">
+    <img src="https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=1200&q=85" alt="Layered celebration cake">
+    <div class="floating-note"><span>♡</span><b>Happiness</b><small>is homemade</small></div>
+    <div class="hero-sticker">BAKED<br>WITH<br>♡</div>
+  </div>
+</section>
+<div class="ticker"><span>SMALL BATCH BAKING</span> ✳ <span>REAL BUTTER & GOOD INGREDIENTS</span> ✳ <span>MADE FOR YOUR MOMENTS</span></div>
+<section class="section-wrap">
+  <div class="section-heading"><div><p class="eyebrow">THE GOOD STUFF</p><h2>Customer <em>favourites.</em></h2></div><p>From slow Sunday treats to big-day showstoppers, there's a little something for every sweet tooth.</p></div>
+  <div class="product-grid">
+    <% featuredCakes.forEach(cake => { %>
+      <article class="product-card">
+        <a class="product-image" href="/cakes/<%= cake.id %>"><img src="<%= cake.image %>" alt="<%= cake.name %>"><% if (cake.tag) { %><span class="product-tag"><%= cake.tag %></span><% } %></a>
+        <div class="product-info"><div><h3><a href="/cakes/<%= cake.id %>"><%= cake.name %></a></h3><p><%= cake.category %></p></div><b>€<%= cake.price %></b></div>
+      </article>
+    <% }) %>
+  </div>
+  <div class="center-action"><a class="button button-dark" href="/menu">See all cakes <span>↗</span></a></div>
+</section>
+<section class="quote-band"><div class="quote-flower">✿</div><p class="eyebrow">A NOTE FROM OUR KITCHEN</p><h2>Good cake brings<br><em>good people together.</em></h2><p class="quote-text">We believe the best celebrations aren't always the biggest. Sometimes they're just a Tuesday, a shared fork and one really lovely slice.</p><span class="signature">With love, the Sweet Craft team ♡</span></section>
+<section class="custom-section section-wrap">
+  <div class="custom-image"><img src="https://images.unsplash.com/photo-1464349095431-e9a21285b5f3?auto=format&fit=crop&w=1000&q=85" alt="Cake decorated with flowers"></div>
+  <div class="custom-copy"><p class="eyebrow">DREAM IT, WE'LL BAKE IT</p><h2>A cake as <em>unique</em> as your moment.</h2><p>Planning a birthday, a wedding or a just-because surprise? Tell us what you're dreaming of and we'll make something lovely together.</p><a class="button button-dark" href="/orders">Order a custom cake <span>↗</span></a></div>
+</section>
+<%- include("partials/footer") %>

@@ -1,0 +1,14 @@
+<%- include("partials/header") %>
+<section class="page-hero"><p class="eyebrow">LET'S MAKE SOMETHING SWEET</p><h1>Order a <em>cake.</em></h1><p>Tell us a little about your celebration and we'll be in touch.</p></section>
+<section class="form-section">
+  <% if (submitted) { %><div class="success-note">Thank you! Your demo order enquiry has been received. We'll be in touch soon. ♡</div><% } %>
+  <form class="contact-form form-card" action="/orders" method="POST">
+    <label>Your name<input name="name" required placeholder="Your name"></label>
+    <label>Your email<input type="email" name="email" required placeholder="you@example.com"></label>
+    <label>Which cake are you interested in?<input name="cake" placeholder="Cake name or custom idea"></label>
+    <label>When do you need it?<input type="date" name="date"></label>
+    <label>Tell us more<textarea name="message" rows="4" placeholder="Flavours, size, colours and occasion..."></textarea></label>
+    <button class="button button-dark" type="submit">Send cake enquiry <span>↗</span></button>
+  </form>
+</section>
+<%- include("partials/footer") %>

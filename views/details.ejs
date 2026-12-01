@@ -1,0 +1,6 @@
+<%- include("partials/header") %>
+<section class="details-layout section-wrap">
+  <div class="details-image"><img src="<%= cake.image %>" alt="<%= cake.name %>"></div>
+  <div class="details-copy"><p class="eyebrow"><%= cake.category.toUpperCase() %></p><h1><%= cake.name %></h1><p class="details-price">€<%= cake.price %></p><p><%= cake.description %></p><p class="muted">Baked fresh to order. Please allow at least 48 hours for celebration cakes.</p><a class="button button-dark" href="/orders">Enquire about this cake <span>↗</span></a><p class="small-link"><a href="/menu">← Back to all cakes</a></p></div>
+</section>
+<%- include("partials/footer") %>
