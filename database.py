@@ -1,22 +1,25 @@
 import sqlite3
 from pathlib import Path
 
-DB_PATH = Path(__file__).parent / "data" / "sweet_craft.db"
+DB_PATH = Path(__file__).resolve().parent / "data" / "sweet_craft.db"
 
 DEFAULT_CAKES = [
-    ("Strawberry Dream", "Celebration", 42.00, "Vanilla sponge layered with fresh strawberries and soft vanilla cream.", "https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=1000&q=85"),
-    ("Midnight Chocolate", "Classics", 38.00, "A rich chocolate cake finished with smooth dark chocolate ganache.", "https://images.unsplash.com/photo-1606313564200-e75d5e30476c?auto=format&fit=crop&w=1000&q=85"),
-    ("Lemon Cloud", "Mini Treats", 8.00, "A bright little lemon treat with a cloud of soft meringue.", "https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=1000&q=85"),
-    ("Blush Birthday", "Celebration", 48.00, "Raspberry cream and vanilla bean in a pretty party-ready cake.", "https://images.unsplash.com/photo-1558301211-0d8c8dbee6ec?auto=format&fit=crop&w=1000&q=85"),
-    ("Garden Party", "Classics", 40.00, "A light cake topped with seasonal fruit and whipped cream.", "https://images.unsplash.com/photo-1565958011703-44f9829ba187?auto=format&fit=crop&w=1000&q=85"),
-    ("Party Cupcakes", "Mini Treats", 16.00, "A box of four seasonal cupcakes, made for sharing.", "https://images.unsplash.com/photo-1486427944299-d1955d23e34d?auto=format&fit=crop&w=1000&q=85"),
+    ("Strawberry Dream", "Celebration", 42.00, "Vanilla sponge layered with strawberry filling and soft vanilla cream.", "🎂"),
+    ("Midnight Chocolate", "Classics", 38.00, "A rich chocolate cake finished with smooth chocolate ganache.", "🍫"),
+    ("Lemon Cloud", "Mini Treats", 8.00, "A bright lemon treat with a cloud of soft meringue.", "🍋"),
+    ("Blush Birthday", "Celebration", 48.00, "Raspberry cream and vanilla bean in a party-ready cake.", "🌸"),
+    ("Garden Party", "Classics", 40.00, "A light cake topped with seasonal fruit and whipped cream.", "🍓"),
+    ("Party Cupcakes", "Mini Treats", 16.00, "A box of four seasonal cupcakes, made for sharing.", "🧁"),
+    ("Vanilla Wedding Cake", "Wedding", 120.00, "Elegant vanilla layers with smooth buttercream for your special day.", "💍"),
+    ("Caramel Biscoff", "Classics", 44.00, "Soft sponge with caramel cream and a biscoff-inspired finish.", "🍯"),
 ]
 
 def connect():
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(str(DB_PATH), timeout=15)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
+    conn.execute("PRAGMA journal_mode = WAL")
     return conn
 
 def init_db():
@@ -34,16 +37,16 @@ def init_db():
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT NOT NULL,
             category TEXT NOT NULL,
-            price REAL NOT NULL,
+            price REAL NOT NULL CHECK(price >= 0),
             description TEXT NOT NULL,
-            image TEXT NOT NULL,
+            image TEXT NOT NULL DEFAULT '🍰',
             active INTEGER NOT NULL DEFAULT 1
         );
         CREATE TABLE IF NOT EXISTS orders (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             user_id INTEGER NOT NULL,
             cake_id INTEGER NOT NULL,
-            quantity INTEGER NOT NULL,
+            quantity INTEGER NOT NULL CHECK(quantity > 0),
             needed_date TEXT NOT NULL,
             occasion TEXT,
             notes TEXT,
@@ -66,7 +69,7 @@ def init_db():
         if count == 0:
             conn.executemany(
                 "INSERT INTO cakes(name,category,price,description,image) VALUES(?,?,?,?,?)",
-                DEFAULT_CAKES
+                DEFAULT_CAKES,
             )
 
 def get_cakes():
@@ -74,30 +77,49 @@ def get_cakes():
         rows = conn.execute("SELECT * FROM cakes WHERE active=1 ORDER BY id").fetchall()
         return [dict(row) for row in rows]
 
-def get_cake(cake_id):
-    with connect() as conn:
-        row = conn.execute("SELECT * FROM cakes WHERE id=? AND active=1", (cake_id,)).fetchone()
-        return dict(row) if row else None
-
-def create_order(user_id, cake_id, quantity, needed_date, occasion, notes):
-    cake = get_cake(cake_id)
-    if not cake:
-        raise ValueError("Selected cake does not exist")
-    total = cake["price"] * quantity
-    with connect() as conn:
-        cur = conn.execute(
-            """INSERT INTO orders(user_id,cake_id,quantity,needed_date,occasion,notes,unit_price,total)
-               VALUES(?,?,?,?,?,?,?,?)""",
-            (user_id, cake_id, quantity, needed_date, occasion, notes, cake["price"], total)
-        )
-        return cur.lastrowid
+def create_orders(user_id, order_lines, needed_date, occasion="", notes=""):
+    """Save all cart lines as one atomic database transaction."""
+    if not order_lines:
+        raise ValueError("Your cart is empty.")
+    clean_lines = []
+    for cake_id, quantity in order_lines:
+        cake_id = int(cake_id)
+        quantity = int(quantity)
+        if quantity < 1 or quantity > 20:
+            raise ValueError("Each cake quantity must be between 1 and 20.")
+        clean_lines.append((cake_id, quantity))
+    order_ids = []
+    try:
+        with connect() as conn:
+            for cake_id, quantity in clean_lines:
+                cake = conn.execute(
+                    "SELECT id, price FROM cakes WHERE id=? AND active=1", (cake_id,)
+                ).fetchone()
+                if cake is None:
+                    raise ValueError("One of the selected cakes is no longer available.")
+                unit_price = float(cake["price"])
+                total = unit_price * quantity
+                cursor = conn.execute(
+                    """INSERT INTO orders
+                       (user_id,cake_id,quantity,needed_date,occasion,notes,unit_price,total)
+                       VALUES(?,?,?,?,?,?,?,?)""",
+                    (
+                        int(user_id), cake_id, quantity, str(needed_date),
+                        occasion.strip(), notes.strip(), unit_price, total,
+                    ),
+                )
+                order_ids.append(cursor.lastrowid)
+    except sqlite3.IntegrityError as exc:
+        raise RuntimeError("We couldn't save this order. Please log in again and retry.") from exc
+    return order_ids
 
 def get_user_orders(user_id):
     with connect() as conn:
         rows = conn.execute(
-            """SELECT o.*, c.name AS cake_name FROM orders o
-               JOIN cakes c ON c.id=o.cake_id WHERE o.user_id=?
-               ORDER BY o.created_at DESC""", (user_id,)
+            """SELECT o.*, c.name AS cake_name
+               FROM orders o JOIN cakes c ON c.id=o.cake_id
+               WHERE o.user_id=? ORDER BY o.created_at DESC, o.id DESC""",
+            (int(user_id),),
         ).fetchall()
         return [dict(row) for row in rows]
 
@@ -105,28 +127,32 @@ def get_all_orders():
     with connect() as conn:
         rows = conn.execute(
             """SELECT o.*, c.name AS cake_name, u.name AS customer_name, u.email
-               FROM orders o JOIN cakes c ON c.id=o.cake_id
-               JOIN users u ON u.id=o.user_id ORDER BY o.created_at DESC"""
+               FROM orders o
+               JOIN cakes c ON c.id=o.cake_id
+               JOIN users u ON u.id=o.user_id
+               ORDER BY o.created_at DESC, o.id DESC"""
         ).fetchall()
         return [dict(row) for row in rows]
 
 def update_order_status(order_id, status):
     allowed = {"Pending", "Confirmed", "Preparing", "Completed", "Cancelled"}
     if status not in allowed:
-        raise ValueError("Invalid order status")
+        raise ValueError("Invalid order status.")
     with connect() as conn:
-        conn.execute("UPDATE orders SET status=? WHERE id=?", (status, order_id))
+        conn.execute("UPDATE orders SET status=? WHERE id=?", (status, int(order_id)))
 
 def save_contact_message(name, email, message):
     with connect() as conn:
         conn.execute(
             "INSERT INTO contact_messages(name,email,message) VALUES(?,?,?)",
-            (name.strip(), email.strip().lower(), message.strip())
+            (name.strip(), email.strip().lower(), message.strip()),
         )
 
 def get_contact_messages():
     with connect() as conn:
-        rows = conn.execute("SELECT * FROM contact_messages ORDER BY created_at DESC").fetchall()
+        rows = conn.execute(
+            "SELECT * FROM contact_messages ORDER BY created_at DESC, id DESC"
+        ).fetchall()
         return [dict(row) for row in rows]
 
 def get_dashboard_stats():

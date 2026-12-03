@@ -1,81 +1,69 @@
-# Sweet Craft — Full Streamlit + Python App
+# Sweet Craft — complete Python + Streamlit cake shop
 
-Includes a cake shop website, SQLite database, customer registration/login, password hashing, cake order requests, order history, contact form storage, and an admin dashboard.
+This project is a local cake-shop website built with Python, Streamlit and SQLite. It does not need Node.js, Express, or a separate database server.
 
-## Folder structure
+## Included features
 
-```text
-sweet_craft_full_app/
-├── app.py
-├── auth.py
-├── database.py
-├── requirements.txt
-├── README.md
-├── .gitignore
-└── data/
-    └── (sweet_craft.db is created automatically)
-```
+- Home page and cake catalogue
+- Category filters and cake search
+- Working **View details**, **Add to cart**, and **Order now** buttons
+- Shopping cart with quantity changes and remove buttons
+- Registration, login, and logout
+- Passwords stored as PBKDF2-SHA256 hashes
+- Order submission and customer order history
+- Contact form with saved messages
+- Optional admin dashboard with order status updates
+- SQLite database created automatically
 
-## 1. Open in VS Code
+## Run on Windows (PowerShell)
 
-Extract the ZIP, then use **File → Open Folder** and choose `sweet_craft_full_app`.
-
-## 2. Create and activate a virtual environment (PowerShell)
+1. Extract the ZIP file.
+2. In VS Code, choose **File → Open Folder** and open the extracted `sweet_craft_final` folder.
+3. Open Terminal → New Terminal. Make sure the terminal is inside that folder.
+4. Run these commands one at a time:
 
 ```powershell
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
-```
-
-If PowerShell blocks activation, you can skip activation and run `py -m pip` commands below.
-
-## 3. Install dependencies
-
-```powershell
+py -m pip install --upgrade pip
 py -m pip install -r requirements.txt
-```
-
-## 4. Optional: configure the admin account
-
-Before starting Streamlit, set admin credentials in the same PowerShell terminal. Use your own email and a strong password of at least 12 characters:
-
-```powershell
-$env:SWEET_CRAFT_ADMIN_EMAIL="admin@example.com"
-$env:SWEET_CRAFT_ADMIN_PASSWORD="Choose-A-Strong-Password-123!"
-```
-
-The admin account is created or promoted when the app starts. If you don't set these variables, the app still works for normal customer registration and login, but no admin user is created automatically.
-
-## 5. Start the website
-
-```powershell
 py -m streamlit run app.py
 ```
 
-Open `http://localhost:8501` if the browser does not open automatically.
+5. Open **http://localhost:8501** in your browser.
 
-## Features
+### If PowerShell blocks virtual-environment activation
 
-- Customer registration and login
-- Passwords stored as PBKDF2-SHA256 hashes (not plain text)
-- SQLite database created automatically in `data/sweet_craft.db`
-- Cake catalogue and category filtering
-- Authenticated cake order requests
-- Customer order history
-- Contact messages saved in the database
-- Admin dashboard with order status management and contact messages
+You can skip activation and run:
 
-## Database tables
+```powershell
+py -m pip install -r requirements.txt
+py -m streamlit run app.py
+```
 
-- `users`: customer/admin account details and password hashes
-- `cakes`: cake catalogue
-- `orders`: order requests and statuses
-- `contact_messages`: contact form submissions
+### One-click Windows launcher
 
-## Important security and deployment notes
+You can also double-click `run_sweet_craft.bat`. It creates `.venv` if needed, installs the dependencies, and starts the app.
 
-- This is a local learning/demo project. Before public deployment, add HTTPS, CSRF/session protections appropriate to your hosting setup, rate limiting, secure secrets management, database backups, and a production-grade authentication review.
-- Streamlit session state is used to keep the current user signed in for the active session. It is not a full enterprise authentication provider.
-- The admin credentials should be configured using environment variables, never hard-coded into source code or committed to Git.
-- The app saves orders and contact messages locally in SQLite. It does not process payments or send email.
-- Cake photos load from Unsplash, so an internet connection is needed for images.
+## Optional: create an admin login
+
+In the same PowerShell window, before starting the app, set your own email and a strong password of at least 12 characters:
+
+```powershell
+$env:SWEET_CRAFT_ADMIN_EMAIL="your-admin-email@example.com"
+$env:SWEET_CRAFT_ADMIN_PASSWORD="Your-Own-Strong-Password-123!"
+py -m streamlit run app.py
+```
+
+The admin account is created the first time the app starts with those settings. If that email already has an account, the configured password must match its password before the account is promoted to admin. Do not share or commit your password.
+
+## Database
+
+The app automatically creates `data/sweet_craft.db` the first time it runs. The database is stored locally inside the project folder. Keep the `data` folder to preserve your users, orders, and contact messages.
+
+## Notes
+
+- Order submission saves order requests; it does not collect payment.
+- Contact messages are saved locally; the app does not send emails.
+- The demo uses local emoji artwork so the cake gallery does not depend on external image websites.
+- This is a local learning/demo application. Review authentication, hosting, HTTPS, backups, rate limiting, and privacy requirements before deploying it publicly.
