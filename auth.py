@@ -71,8 +71,8 @@ def authenticate_user(email, password):
 
 def ensure_default_admin():
     """Create an admin only when both environment variables are configured."""
-    email = os.getenv("SWEET_CRAFT_ADMIN_EMAIL", "").strip().lower()
-    password = os.getenv("SWEET_CRAFT_ADMIN_PASSWORD", "")
+    email = os.getenv("CAKE_CRAFT_ADMIN_EMAIL", "").strip().lower()
+    password = os.getenv("CAKE_CRAFT_ADMIN_PASSWORD", "")
     if not email or len(password) < 12:
         return
     with connect() as conn:
@@ -87,7 +87,7 @@ def ensure_default_admin():
         else:
             conn.execute(
                 "INSERT INTO users(name,email,password_hash,role) VALUES(?,?,?,'admin')",
-                ("Sweet Craft Admin", email, _hash_password(password)),
+                ("Cake Craft Admin", email, _hash_password(password)),
             )
 
 def is_admin(user):

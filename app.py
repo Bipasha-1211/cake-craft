@@ -1,5 +1,6 @@
 from datetime import date
 from html import escape
+from pathlib import Path
 
 import streamlit as st
 
@@ -17,7 +18,7 @@ from database import (
 )
 
 st.set_page_config(
-    page_title="Sweet Craft | Bakery & Cake Studio",
+    page_title="Cake Craft | Custom Cakes & Bakery",
     page_icon="🎂",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -28,39 +29,31 @@ ensure_default_admin()
 
 STYLE = """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap');
-:root { --ink:#302520; --rose:#d88982; --cream:#fffaf5; --sage:#59664f; }
+:root { --ink:#3b1721; --rose:#c94c68; --cream:#fffaf7; --sage:#75505a; }
 .stApp { background:var(--cream); color:var(--ink); }
-.block-container { max-width:1220px; padding-top:1.35rem; padding-bottom:3rem; }
-h1,h2,h3 { font-family:'Playfair Display',serif !important; color:var(--ink); }
-p, label, [data-testid="stMarkdownContainer"] { font-family:'DM Sans',sans-serif; }
+.block-container { max-width:1240px; padding-top:1.25rem; padding-bottom:3rem; }
+h1,h2,h3 { font-family:Georgia,serif !important; color:var(--ink); }
+p, label, [data-testid="stMarkdownContainer"] { font-family:Arial,sans-serif; }
 div.stButton > button, div.stFormSubmitButton > button {
-    background:var(--ink); color:white; border:1px solid var(--ink);
-    border-radius:8px; min-height:2.55rem; font-weight:600;
+    background:#9d2344; color:white; border:1px solid #9d2344;
+    border-radius:9px; min-height:2.55rem; font-weight:600;
 }
 div.stButton > button:hover, div.stFormSubmitButton > button:hover {
-    background:var(--sage); color:white; border-color:var(--sage);
+    background:#741a32; color:white; border-color:#741a32;
 }
 div.stButton > button:focus, div.stFormSubmitButton > button:focus {
     box-shadow:0 0 0 .15rem #d8898270;
 }
-.top-brand { font-family:'Playfair Display',serif; font-size:2rem; font-weight:700; color:var(--ink); }
+.top-brand { font-family:Georgia,serif; font-size:2rem; font-weight:700; color:var(--ink); }
 .eyebrow { color:var(--rose); font-size:.75rem; font-weight:700; letter-spacing:.18em; }
-.hero {
-    background:linear-gradient(120deg,#f6e5df 0%,#fdf1e8 100%);
-    border:1px solid #efd8d0; border-radius:22px; padding:2.5rem;
-}
-.hero-title { font-family:'Playfair Display',serif; font-size:clamp(2.7rem,6vw,5.1rem); line-height:1.04; color:var(--ink); }
+.hero { background:linear-gradient(120deg,#f8e5e8 0%,#fff2e9 100%); border:1px solid #efd8d8; border-radius:22px; padding:2rem; }
+.hero-title { font-family:Georgia,serif; font-size:clamp(2.4rem,5vw,4.4rem); line-height:1.04; color:var(--ink); }
 .hero-title span { color:var(--rose); font-style:italic; }
 .hero-note { color:#6f5f58; font-size:1.05rem; max-width:36rem; }
-.cake-art {
-    height:142px; display:flex; align-items:center; justify-content:center;
-    border-radius:14px; font-size:5rem; margin-bottom:.8rem;
-    background:linear-gradient(135deg,#f9e1dc,#f8eee2);
-}
-.cake-price { color:#bd706b; font-size:1.18rem; font-weight:700; }
-.soft-panel { padding:1rem 1.15rem; border:1px solid #eadfd7; border-radius:14px; background:#fff; }
+.cake-price { color:#a72c4c; font-size:1.18rem; font-weight:700; }
 div[data-testid="stMetric"] { background:white; border:1px solid #eadfd7; padding:14px; border-radius:12px; }
+div[data-testid="stImage"] img { border-radius:14px; object-fit:cover; }
+[data-testid="stSidebar"] { background:#fff0f2; }
 footer { visibility:hidden; }
 </style>
 """
@@ -97,6 +90,15 @@ def start_order(cake_id: int):
     st.session_state.selected_cake_id = cake_id
     st.session_state.nav_page = "Place an order"
 
+def cake_image_path(cake):
+    """Resolve a cake photo relative to this project, not the terminal's working directory."""
+    relative = str(cake.get("image", "")).strip()
+    candidate = Path(__file__).resolve().parent / relative
+    if candidate.is_file():
+        return str(candidate)
+    fallback = Path(__file__).resolve().parent / "images" / "hero_chocolate.jpg"
+    return str(fallback)
+
 def cake_emoji(category: str) -> str:
     return {
         "Celebration": "🎂",
@@ -111,8 +113,8 @@ def money(amount: float) -> str:
 def render_header():
     left, right = st.columns([2, 3])
     with left:
-        st.markdown('<div class="top-brand">✿ sweet craft</div>', unsafe_allow_html=True)
-        st.caption("BAKERY & CAKE STUDIO")
+        st.markdown('<div class="top-brand">✿ Cake Craft</div>', unsafe_allow_html=True)
+        st.caption("CUSTOM CAKES & BAKERY")
     with right:
         if st.session_state.user:
             u = st.session_state.user
@@ -122,22 +124,19 @@ def render_header():
             )
         else:
             st.markdown(
-                "<div style='text-align:right;padding-top:16px'>Handcrafted cakes · Made with love</div>",
+                "<div style='text-align:right;padding-top:16px'>Freshly baked cakes · Crafted with love</div>",
                 unsafe_allow_html=True,
             )
     st.markdown(
         "<div style='background:#f1d8d1;text-align:center;padding:10px;border-radius:9px;font-size:13px'>"
-        "A little sweetness goes a long way ✿ Freshly prepared for your special moments"
+        "Beautiful cakes for birthdays, weddings, and every special moment"
         "</div>",
         unsafe_allow_html=True,
     )
 
 def render_cake_card(cake):
     with st.container(border=True):
-        st.markdown(
-            f"<div class='cake-art'>{cake_emoji(cake['category'])}</div>",
-            unsafe_allow_html=True,
-        )
+        st.image(cake_image_path(cake), use_container_width=True)
         st.subheader(cake["name"])
         st.caption(cake["description"])
         st.markdown(f"<div class='cake-price'>{money(cake['price'])}</div>", unsafe_allow_html=True)
@@ -168,22 +167,18 @@ def home_page():
     left, right = st.columns([1.1, 0.9], gap="large")
     with left:
         st.markdown('<div class="hero">', unsafe_allow_html=True)
-        st.markdown('<div class="eyebrow">MADE FRESH. MADE WITH LOVE.</div>', unsafe_allow_html=True)
-        st.markdown('<div class="hero-title">Every day deserves a <span>little cake.</span></div>', unsafe_allow_html=True)
+        st.markdown('<div class="eyebrow">FRESHLY BAKED. BEAUTIFULLY CRAFTED.</div>', unsafe_allow_html=True)
+        st.markdown('<div class="hero-title">A cake for every <span>special moment.</span></div>', unsafe_allow_html=True)
         st.markdown(
-            '<p class="hero-note">Thoughtful bakes, joyful colours, and cakes made to bring everyone together. '
-            'Choose a favourite and let us make your moment sweeter.</p>',
+            '<p class="hero-note">Discover handcrafted cakes made with rich flavours, premium ingredients, and beautiful finishes. '
+            'Choose your favourite and let us make your celebration memorable.</p>',
             unsafe_allow_html=True,
         )
-        st.markdown("★★★★★  Baked with care, finished by hand")
+        st.markdown("★★★★★  Freshly made to order · Crafted with care")
         st.button("Explore our cakes", on_click=go_to, args=("Our cakes",), key="home_explore")
         st.markdown("</div>", unsafe_allow_html=True)
     with right:
-        st.markdown(
-            "<div style='height:390px;border-radius:22px;background:linear-gradient(145deg,#f5d6cd,#f8ead8);"
-            "display:flex;align-items:center;justify-content:center;font-size:11rem'>🎂</div>",
-            unsafe_allow_html=True,
-        )
+        st.image(str(Path(__file__).resolve().parent / "images" / "hero_chocolate.jpg"), use_container_width=True)
     st.write("")
     st.subheader("Customer favourites")
     cakes = get_cakes()[:3]
@@ -194,10 +189,7 @@ def home_page():
         for col, cake in zip(cols, cakes):
             with col:
                 with st.container(border=True):
-                    st.markdown(
-                        f"<div class='cake-art'>{cake_emoji(cake['category'])}</div>",
-                        unsafe_allow_html=True,
-                    )
+                    st.image(cake_image_path(cake), use_container_width=True)
                     st.markdown(f"**{cake['name']}**")
                     st.markdown(f"<span class='cake-price'>{money(cake['price'])}</span>", unsafe_allow_html=True)
                     st.button(
@@ -243,10 +235,7 @@ def cake_details_page():
     st.title(cake["name"])
     left, right = st.columns([1, 1.2], gap="large")
     with left:
-        st.markdown(
-            f"<div class='cake-art' style='height:300px;font-size:9rem'>{cake_emoji(cake['category'])}</div>",
-            unsafe_allow_html=True,
-        )
+        st.image(cake_image_path(cake), use_container_width=True)
     with right:
         st.subheader(money(cake["price"]))
         st.write(cake["description"])
@@ -308,8 +297,8 @@ def cart_page():
     b.button("Proceed to order", on_click=go_to, args=("Place an order",), use_container_width=True)
 
 def auth_page():
-    st.markdown('<p class="eyebrow">YOUR SWEET CRAFT ACCOUNT</p>', unsafe_allow_html=True)
-    st.title("Welcome to Sweet Craft")
+    st.markdown('<p class="eyebrow">YOUR CAKE CRAFT ACCOUNT</p>', unsafe_allow_html=True)
+    st.title("Welcome to Cake Craft")
     login_tab, register_tab = st.tabs(["Log in", "Create account"])
     with login_tab:
         with st.form("login_form", clear_on_submit=False):
@@ -521,4 +510,4 @@ elif page == "Admin":
     admin_page()
 
 st.divider()
-st.caption("© 2026 Sweet Craft · Local demo application. Orders and messages are stored in the local SQLite database.")
+st.caption("© 2026 Cake Craft · Demo bakery application. Orders and messages are stored in the local SQLite database.")
